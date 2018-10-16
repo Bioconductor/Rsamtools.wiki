@@ -64,7 +64,7 @@ int main(int argc, char **argv)
 
     itr = tbx_itr_queryi(idx, tid, start, end);
     if (itr == NULL) {
-        printf("error: hts_itr_query() returned NULL\n");
+        printf("error: tbx_itr_queryi() returned NULL\n");
         goto exit;
     }
 
