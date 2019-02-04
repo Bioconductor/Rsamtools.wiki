@@ -19,7 +19,7 @@ static void release_resources(htsFile *fp,
     if (itr != NULL) tbx_itr_destroy(itr);
     if (hdr != NULL) bcf_hdr_destroy(hdr);
     if (idx != NULL) tbx_destroy(idx);
-    if (fp != NULL) hts_close(fp);
+    if (fp != NULL) vcf_close(fp);
 }
 
 int main(int argc, char **argv)
@@ -110,7 +110,7 @@ static void release_resources(htsFile *fp,
     if (itr != NULL) bcf_itr_destroy(itr);
     if (hdr != NULL) bcf_hdr_destroy(hdr);
     if (idx != NULL) hts_idx_destroy(idx);
-    if (fp != NULL) vcf_close(fp);
+    if (fp != NULL) bcf_close(fp);
 }
 
 int main(int argc, char **argv)
