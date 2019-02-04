@@ -8,13 +8,13 @@ static void release_resources(htsFile *fp,
                               tbx_t *idx,
                               bcf_hdr_t *hdr,
                               hts_itr_t *itr,
-                              char *s,
-                              bcf1_t *rec)
+                              bcf1_t *rec,
+                              char *s)
 {
-    if (rec != NULL)
-        bcf_destroy(rec);
     if (s != NULL)
         free(s);
+    if (rec != NULL)
+        bcf_destroy(rec);
     if (itr != NULL)
         tbx_itr_destroy(itr);
     if (hdr != NULL)
@@ -25,40 +25,30 @@ static void release_resources(htsFile *fp,
         hts_close(fp);
 }
 
-
 int main(int argc, char **argv)
 {
-    assert(argc == 5);
-    const char *fname = argv[1], *seq = argv[2];
-    int start = atoi(argv[3]) - 1, end = atoi(argv[4]);
+    assert(argc == 6);
+    const char *fn = argv[1], *fnidx = argv[2], *seq = argv[3];
+    int start = atoi(argv[4]) - 1, end = atoi(argv[5]);
 
-    htsFile *fp = NULL;
-    tbx_t *idx = NULL;
-    bcf_hdr_t *hdr = NULL;
-    hts_itr_t *itr = NULL;
-    kstring_t ksbuf = {0, 0, NULL};
-    bcf1_t *rec = NULL;
-
-    int ret = -1;
-
-    fp = hts_open(fname, "r"); 
+    fp = hts_open(fn, "r"); 
     if (fp == NULL) goto exit;
 
-    idx = tbx_index_load(fname);
+    idx = tbx_index_load2(fn, fnidx);
     if (idx == NULL) {
-        printf("error: no index found for %s\n", fname);
+        printf("error: failed to open index file %s\n", fnidx);
         goto exit;
     }
 
     hdr = bcf_hdr_read(fp);
     if (hdr == NULL) {
-        printf("error: header error in %s\n", fname);
+        printf("error: header error in %s\n", fn);
         goto exit;
     }
 
     int tid = tbx_name2id(idx, seq);
     if (tid == -1) {
-        printf("error: sequence %s not present in file %s\n", seq, fname);
+        printf("error: sequence %s not present in file %s\n", seq, fn);
         goto exit;
     }
 
@@ -85,7 +75,7 @@ int main(int argc, char **argv)
     ret = 0;
 
     exit:
-    release_resources(fp, idx, hdr, itr, ksbuf.s, rec);
+    release_resources(fp, idx, hdr, itr, rec, ksbuf.s);
     return ret;
 }
 ```
@@ -93,10 +83,10 @@ Compile with:
 ```
 gcc -Wall -I/path/to/R/library/Rhtslib/include test_vcf_iterator.c /path/to/R/library/Rhtslib/usrlib/libhts.a -lz -lbz2 -llzma -lpthread -o test_vcf_iterator
 ```
-Then, using `chr7-sub.vcf.gz` from the VariantAnnotation package (and after creating `.csi` index with `bcftools index chr7-sub.vcf.gz`):
+Then, using `ex1.vcf.gz` from the Rsamtools package (and after creating `.csi` index with `bcftools index ex1.vcf.gz`):
 ```
-hpages@spectre:~/sandbox$ ./test_vcf_iterator chr7-sub.vcf.gz 7 1 55000723
-7	55000001	.	A	<CGA_CNVWIN>	.	.	CGA_WINEND=55002000;NS=2	CGA_CL:CGA_CP:CGA_CT:CGA_GP:CGA_LAF:CGA_LLAF:CGA_LS:CGA_PS:CGA_SCL:CGA_SLS:CGA_TS:CGA_ULAF:GT	0.998:2:=:0.773:.:.:191:62:.:0:62:.:.	1.906:4:+:1.126:0.47:0.41:196:48:1.906:196:71:0.5:.
-7	55000723	.	ACATATACATACATACATACAT	.	.	.	NS=2	GT:PS	0/0:0	./.:0
+hpages@spectre:~/sandbox$ ./test_vcf_iterator ex1.vcf.gz ex1.vcf.gz.csi seq1 1 37
+seq1	36	.	N	G,X	0	.	DP=1;I16=0,0,1,0,0,0,28,784,0,0,60,3600,0,0,0,0	PL	28,3,28,0,3,28
+seq1	37	.	N	T,X	0	.	DP=2;I16=0,0,2,0,0,0,55,1513,0,0,120,7200,0,0,1,1	PL	50,6,50,0,6,50
 ```
-This produces the same output as `bcftools view -Hr 7:1-55000723 chr7-sub.vcf.gz`.
+This produces the same output as `bcftools view -Hr seq1:1-37 ex1.vcf.gz`.
