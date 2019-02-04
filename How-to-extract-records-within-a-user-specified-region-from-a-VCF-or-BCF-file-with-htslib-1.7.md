@@ -28,8 +28,11 @@ int main(int argc, char **argv)
     const char *fn = argv[1], *fnidx = argv[2], *seq = argv[3];
     int start = atoi(argv[4]) - 1, end = atoi(argv[5]);
 
-    fp = hts_open(fn, "r"); 
-    if (fp == NULL) goto exit;
+    fp = vcf_open(fn, "r");
+    if (fp == NULL) {
+        printf("error: failed to open file %s\n", fn);
+        goto exit;
+    }
 
     idx = tbx_index_load2(fn, fnidx);
     if (idx == NULL) {
